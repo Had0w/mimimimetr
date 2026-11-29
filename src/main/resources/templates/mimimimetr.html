@@ -1,53 +1,35 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"
-      lang="en"
-      xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="ru">
 <head>
     <meta charset="UTF-8">
     <title>Mimimimetr</title>
 </head>
 <body>
-<header id="1">
+<header>
     <h3 align="center">Mimimimetr</h3>
-
 </header>
-    <div id="2">
-        <form sec:authorize="hasAnyRole('USER')" method="post">
-            <h5 align="centre">Выберите самого мимимишного котика</h5>
-            <button th:type="text" th:name="catInfo" th:value="${cat1.id}">
-                <img th:src="'pictures/' + ${cat1.picture}" th:value="*{cat1.id}"
-                     width="120" height="100" th:title="${cat1.name}">
-            </button>
-            <button th:type="text" th:name="catInfo" th:value="${cat2.id}">
-                <img th:src="'pictures/' + ${cat2.picture}" th:value="*{cat2.id}"
-                     width="120" height="100" th:title="${cat2.name}">
-            </button>
-            </br>
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            <button th:type="text" th:name="catInfo" th:value="${cat1.id}" th:text="${cat1.name}"></button>
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            &nbsp
-            <button th:type="text" th:name="catInfo" th:value="${cat2.id}" th:text="${cat2.name}"></button>
-        </form>
-        <form sec:authorize="isAnonymous()" th:action="@{/}">
-            <h5 align="centre">Авторизируйтесь или зарегистрируйтесь</h5>
-            <a th:href="@{/login}">Авторизация</a>
-            <a th:href="@{/registration}">Регистрация</a>
-        </form>
-        </div>
+<div>
+    <form sec:authorize="hasRole('USER')" method="post" th:action="@{/}">
+        <h5 align="center">Выберите самого мимимишного котика</h5>
+        <button type="submit" name="catInfo" th:value="${cat1.id}">
+            <img th:src="@{'/pictures/' + ${cat1.picture}}" width="120" height="100"
+                 th:title="${cat1.name}" alt="cat1">
+        </button>
+        <button type="submit" name="catInfo" th:value="${cat2.id}">
+            <img th:src="@{'/pictures/' + ${cat2.picture}}" width="120" height="100"
+                 th:title="${cat2.name}" alt="cat2">
+        </button>
+        <br>
+        <button type="submit" name="catInfo" th:value="${cat1.id}" th:text="${cat1.name}"></button>
+        <button type="submit" name="catInfo" th:value="${cat2.id}" th:text="${cat2.name}"></button>
+    </form>
+    <form sec:authorize="isAnonymous()" th:action="@{/}">
+        <h5 align="center">Авторизуйтесь или зарегистрируйтесь</h5>
+        <a th:href="@{/login}">Авторизация</a>
+        <a th:href="@{/registration}">Регистрация</a>
+    </form>
+</div>
 </body>
 </html>
