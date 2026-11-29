@@ -1,63 +1,52 @@
 package com.example.mimimimetr.repositories;
 
 import com.example.mimimimetr.entities.Cat;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+
 import java.util.List;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
-@RunWith(SpringJUnit4ClassRunner.class)
-public class CatRepositoryTest {
+class CatRepositoryTest {
 
     @Autowired
     private CatRepository catRepository;
 
-    @Before
-    public void init() {
-        Cat cat1 = new Cat("Куся", "1", 10);
-        Cat cat2 = new Cat("Филя", "2", 9);
-        Cat cat3 = new Cat("Тосик","3", 8);
-        catRepository.save(cat1);
-        catRepository.save(cat2);
-        catRepository.save(cat3);
+    private Cat first;
+
+    @BeforeEach
+    void init() {
+        first = catRepository.save(new Cat("Куся", "1", 10));
+        catRepository.save(new Cat("Филя", "2", 9));
+        catRepository.save(new Cat("Тосик", "3", 8));
     }
 
     @Test
-    public void getCatById() {
-        Cat cat = catRepository.getOne(1L);
-        assertEquals(1L, cat.getId());
+    void findById() {
+        Cat cat = catRepository.findById(first.getId()).orElseThrow();
+        assertEquals(first.getId(), cat.getId());
     }
 
     @Test
-    public void findByOrderByPopularityDesc() {
+    void findByOrderByPopularityDesc() {
         List<Cat> catList = catRepository.findByOrderByPopularityDesc();
-        int popularity1 = catList.get(1).getPopularity();
-        int popularity2 = catList.get(2).getPopularity();
-        assertTrue(popularity1 >= popularity2);
+        assertTrue(catList.get(0).getPopularity() >= catList.get(1).getPopularity());
         assertTrue(catList.size() <= 10);
     }
 
     @Test
-    public void findAllOrderById() {
+    void findAllOrderById() {
         List<Cat> catList = catRepository.findAllOrderById();
-        long id1 = catList.get(1).getId();
-        long id2 = catList.get(2).getId();
-        assertTrue(id2 > id1);
-        catList.forEach(System.out::println);
+        assertTrue(catList.get(0).getId() < catList.get(1).getId());
     }
 
     @Test
-    public void getCountOfCat() {
-        int countOfCat = catRepository.getCountOfCat();
-        int expected = 3;
-        assertEquals(expected, countOfCat);
-        catRepository.deleteAll();
-        System.out.println(catRepository.findById(1L).isPresent());
+    void getCountOfCat() {
+        assertEquals(3, catRepository.getCountOfCat());
     }
 }

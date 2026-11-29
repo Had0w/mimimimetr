@@ -4,6 +4,8 @@ import com.example.mimimimetr.entities.Cat;
 import com.example.mimimimetr.repositories.CatRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import javax.persistence.EntityNotFoundException;
 import java.util.List;
 
 @Service
@@ -22,7 +24,8 @@ public class CatServiceImpl implements CatService{
 
     @Override
     public Cat findCatById(long id) {
-        return catRepository.getOne(id);
+        return catRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cat with id " + id + " not found"));
     }
 
     @Override
@@ -48,7 +51,7 @@ public class CatServiceImpl implements CatService{
 
     @Override
     public Cat getCatById(long id) {
-        return catRepository.getOne(id);
+        return findCatById(id);
     }
 
     @Override

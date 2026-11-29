@@ -26,13 +26,12 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity http) throws Exception {
         http
                 .authorizeRequests()
-                .antMatchers("/mimimimetr/**").hasAnyRole("ROLE_USER")
-                .anyRequest().permitAll()
+                .antMatchers("/", "/registration", "/login", "/error", "/pictures/**").permitAll()
+                .anyRequest().authenticated()
                 .and()
-                .formLogin().loginProcessingUrl("/mimimimetr")
-                .permitAll();
-        http
-                .csrf().disable();
+                .formLogin().permitAll()
+                .and()
+                .logout().logoutSuccessUrl("/").permitAll();
     }
 
     @Bean

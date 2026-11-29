@@ -5,20 +5,21 @@ import com.example.mimimimetr.entities.User;
 import com.example.mimimimetr.services.CatServiceImpl;
 import com.example.mimimimetr.services.UserServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+
 import java.security.Principal;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 public class CatController {
     private CatServiceImpl catService;
     private UserServiceImpl userService;
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     public void setCatService(CatServiceImpl catService) {
@@ -30,28 +31,29 @@ public class CatController {
         this.userService = userService;
     }
 
+    @Autowired
+    public void setPasswordEncoder(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
+
     @GetMapping
     public String getCats(Model model, Principal principal) {
-
-        List<Cat> cats = catService.findAllOrderById();
-        if(principal == null) {
+        if (principal == null) {
             return "mimimimetr";
         }
-        String userName = principal.getName();
-        User user = userService.findUserByUsername(userName);
+
+        User user = userService.findUserByUsername(principal.getName());
         int queue = user.getQueue();
-        String[] order = user.getCatOrder().split(" ");
-        
-        if (queue >= cats.size() - 1) {
-            return getTop10Cats(model, principal);  //если все коты показаны, то уходим на страницу финиш
+        String[] order = getOrder(user).split("\\s+");
+
+        if (queue >= order.length) {
+            return getTop10Cats(model, principal); // все коты показаны — уходим на финиш
         }
-        
+
         Cat cat1 = catService.getCatById(Long.parseLong(order[queue]));
-        Cat cat2 = catService.getCatById(Long.parseLong(order[queue + 1]));;
+        Cat cat2 = catService.getCatById(Long.parseLong(order[Math.min(queue + 1, order.length - 1)]));
 
-        queue += 2;
-
-        userService.setQueue(userName, queue);
+        userService.setQueue(principal.getName(), queue + 2);
 
         model.addAttribute("cat1", cat1);
         model.addAttribute("cat2", cat2);
@@ -60,22 +62,16 @@ public class CatController {
 
     @PostMapping
     @Transactional
-    public String putCat(Model model, Principal principal, @RequestBody String catInfo) {
-        String[] strings = catInfo.split("=");
-        if(strings[1] != null) {  //выбранный в прошлой иттерации кот увеличивает свою популярность
-            Cat cat = catService.findCatById(Long.parseLong(strings[1]));
-            cat.setPopularity(cat.getPopularity() + 1);
-            catService.saveCat(cat);
+    public String putCat(Model model, Principal principal,
+                         @RequestParam(value = "catInfo", required = false) Long catId) {
+        if (principal == null) {
+            return "redirect:/";
         }
 
-        List<Cat> cats = catService.findAllOrderById();
-
-        String userName = principal.getName();
-        User user = userService.findUserByUsername(userName);
-        int queue = user.getQueue();
-
-        if (queue >= cats.size() - 1) {
-            return getTop10Cats(model, principal);  //если все коты показаны, то уходим на страницу финиш
+        if (catId != null) { // выбранный кот увеличивает свою популярность
+            Cat cat = catService.findCatById(catId);
+            cat.setPopularity(cat.getPopularity() + 1);
+            catService.saveCat(cat);
         }
 
         return getCats(model, principal);
@@ -83,12 +79,12 @@ public class CatController {
 
     @GetMapping("top10cats")
     public String getTop10Cats(Model model, Principal principal) {
-        List<Cat> top10Cats = catService.getTop10();
-        model.addAttribute("top10Cats", top10Cats);
+        model.addAttribute("top10Cats", catService.getTop10());
 
-        String userName = principal.getName();
-        userService.setQueue(userName, 0); //Очередность возвращается к 0
-        userService.setOrder(userName, getOrderCat()); //Назначаем новый порядок котов
+        if (principal != null) {
+            userService.setQueue(principal.getName(), 0); // очередь возвращается к 0
+            userService.setOrder(principal.getName(), getOrderCat()); // новый порядок котов
+        }
 
         return "top10cats";
     }
@@ -98,31 +94,45 @@ public class CatController {
         model.addAttribute("user", new User());
         return "registration";
     }
+
     @PostMapping("/registration")
-    public String registrationForm(@ModelAttribute(value = "user") User user) {
-        String oldPassword = user.getPassword();
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-        String newPassword = passwordEncoder.encode(oldPassword);
-        user.setPassword(newPassword);
+    public String registrationForm(@ModelAttribute("user") User user, Model model) {
+        if (user.getUsername() == null || user.getUsername().isBlank()
+                || user.getPassword() == null || user.getPassword().isBlank()) {
+            model.addAttribute("error", "Имя пользователя и пароль обязательны");
+            return "registration";
+        }
+        if (userService.findUserByUsername(user.getUsername()) != null) {
+            model.addAttribute("error", "Пользователь с таким именем уже существует");
+            return "registration";
+        }
+
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setCatOrder(getOrderCat()); // пользователю назначается порядок котов
         userService.addUser(user);
         return "redirect:/";
     }
 
     /**
-     * метод перемешивает порядок котов для каждого отдельного пользователя
+     * Возвращает порядок котов пользователя, назначая новый, если он ещё не задан.
+     */
+    private String getOrder(User user) {
+        String order = user.getCatOrder();
+        if (order == null || order.isBlank()) {
+            order = getOrderCat();
+            userService.setOrder(user.getUsername(), order);
+        }
+        return order;
+    }
+
+    /**
+     * Перемешивает порядок котов для каждого отдельного пользователя.
      */
     public String getOrderCat() {
-        List<Integer> orderCat = new ArrayList<>();
-        int countOfCat = catService.getCatCount();
-        for (int i = 1; i <= countOfCat; i++) {
-            orderCat.add(i);
-        }
-        Collections.shuffle(orderCat);
-        StringBuilder stringBuilder = new StringBuilder();
-        for (Integer i : orderCat) {
-            stringBuilder.append(i).append(" ");
-        }
-        return stringBuilder.toString().trim();
+        List<Long> orderCat = catService.findAllOrderById().stream()
+                .map(Cat::getId)
+                .collect(Collectors.toList());
+        java.util.Collections.shuffle(orderCat);
+        return orderCat.stream().map(String::valueOf).collect(Collectors.joining(" "));
     }
 }

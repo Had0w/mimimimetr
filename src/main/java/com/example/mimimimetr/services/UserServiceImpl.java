@@ -25,9 +25,8 @@ public class UserServiceImpl implements UserService{
     @Override
     public UserDetails loadUserByUsername(String s) throws UsernameNotFoundException {
         User user = findUserByUsername(s);
-        if(user == null) {
-            System.out.println("Пользователь не найден!");
-            return null;
+        if (user == null) {
+            throw new UsernameNotFoundException("User not found: " + s);
         }
         List<String> roles = new ArrayList<>();
         roles.add(user.getRole());
