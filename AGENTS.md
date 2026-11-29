@@ -32,7 +32,10 @@ $env:Path = "$env:JAVA_HOME\bin;" + $env:Path
 # тесты
 .\mvnw.cmd -B test
 
-# запуск приложения
+# запуск приложения на встроенной H2 (PostgreSQL не нужен)
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
+
+# запуск с PostgreSQL (когда поднят docker compose)
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -40,7 +43,9 @@ $env:Path = "$env:JAVA_HOME\bin;" + $env:Path
 
 ## База данных
 
-Ожидается PostgreSQL на `localhost:5433`, база `mimimimetr`, пользователь/пароль `postgres` (см. `docker-compose.yml`). Переменные окружения: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`.
+- **dev-профиль**: встроенная H2, файл `./data/mimimimetr` (в `.gitignore`), Flyway применяет миграции.
+- **PostgreSQL**: через `docker compose up -d postgres` (порт `5433`, база `mimimimetr`, пользователь/пароль `postgres`). Переменные окружения: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`.
+- Миграции используют `bigserial` — ID в сущностях `long`.
 
 ## Структура
 

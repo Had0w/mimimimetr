@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS users (
-    id serial,
+    id bigserial,
     username varchar(30),
     password varchar(100),
     catorder varchar(30),

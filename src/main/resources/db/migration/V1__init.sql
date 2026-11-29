@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS cats (
-    id serial PRIMARY KEY,
+    id bigserial PRIMARY KEY,
     name varchar(30),
     picture varchar(50),
     popularity integer DEFAULT 0
