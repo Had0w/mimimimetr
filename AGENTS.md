@@ -51,8 +51,11 @@ $env:Path = "$env:JAVA_HOME\bin;" + $env:Path
 
 ```
 src/main/java/com/example/mimimimetr/
-  controllers/CatController.java   — вся веб-логика
-  services/                        — CatService, UserService (+Impl)
+  controllers/CatController.java   — веб-логика Thymeleaf-версии
+  controllers/ApiAuthController.java — REST: login/register/me/logout
+  controllers/ApiCatController.java  — REST: pair/votes/top/restart
+  services/                        — CatService, UserService (+Impl), VotingService
+  dto/                             — CatDto, PairDto, UserDto, запросы
   repositories/                    — Spring Data JPA
   entities/                        — Cat, User
   config/                          — SecurityConfig, AppConfig
@@ -60,6 +63,38 @@ src/main/resources/
   templates/                       — mimimimetr.html, top10cats.html, registration.html
   db/migration/                    — V1__init.sql, V2__addUsers.sql
 ```
+
+## REST API (для SPA)
+
+Базовый путь `/mimimimetr/api`, авторизация — сессия, CSRF — cookie `XSRF-TOKEN`
+(заголовок `X-XSRF-TOKEN` для POST).
+
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/api/auth/register` | регистрация + автоматический вход, 201 |
+| POST | `/api/auth/login` | вход, 200 |
+| GET | `/api/auth/me` | текущий пользователь или 401 |
+| POST | `/api/auth/logout` | выход, 204 |
+| GET | `/api/pair` | текущая пара котов + прогресс |
+| POST | `/api/votes` | голос `{ "catId": 1 }` → следующая пара |
+| GET | `/api/top` | топ-10 |
+| POST | `/api/restart` | сброс прогресса и новая очередь, 204 |
+
+## Фронтенд (SPA)
+
+Отдельный проект в соседней папке `..\mimimimetr-frontend`:
+React 18 + TypeScript + Vite 5 + Tailwind 3, роутинг `react-router-dom`.
+
+```powershell
+cd ..\mimimimetr-frontend
+$env:Path = "$env:LOCALAPPDATA\nodejs;" + $env:Path   # портативный Node 26
+npm.cmd install
+npm.cmd run dev      # http://localhost:5173, проксирует /mimimimetr на :8080
+npm.cmd run build    # tsc --noEmit && vite build
+```
+
+В dev-режиме бэкенд должен быть запущен на `localhost:8080` с профилем `dev`.
+Если `npm` ругается на политику выполнения — использовать `npm.cmd`.
 
 ## Текущее состояние
 
@@ -73,7 +108,8 @@ src/main/resources/
 2. `Dockerfile` использует устаревший образ `adoptopenjdk/openjdk11`.
 3. Нет `README.md` и CI (GitHub Actions).
 4. Обновление до Spring Boot 3.x / Java 21 — отдельная задача.
-5. В `CatController` логика всё ещё живёт в контроллере — кандидат на вынос в сервисы.
+5. В `CatController` логика всё ещё живёт в контроллере — кандидат на вынос в сервисы (в REST-версии уже вынесено в `VotingService`).
+6. SPA: собрать production-бандл и отдавать его из Spring Boot (сейчас только dev через Vite).
 
 ## Правила работы
 
